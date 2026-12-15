@@ -221,7 +221,7 @@ Quando o domínio da clínica estiver pronto, faça nesta ordem:
 
 - [x] Domínio próprio no ar: https://unimaia.com.br (`siteUrl` no `site.config.json`).
 - [x] Imagem de compartilhamento (og:image) e og:url com o domínio.
-- [ ] **Liberar a indexação:** trocar para `"indexable": true` no `site.config.json`. Antes, preencher o responsável técnico (rodapé) e os dados da Política de Privacidade.
+- [ ] **Liberar a indexação:** trocar para `"indexable": true` no `site.config.json`. Antes, preencher os dados da Política de Privacidade (`privacyContact` e `dpoName`).
 - [ ] Adicionar canonical apontando para o domínio e sitemap.xml.
 - [ ] Apagar o projeto antigo no Cloudflare (Workers & Pages → unimaia-site), para não sobrar uma cópia do site no ar.
 - [ ] Cadastrar o domínio no Google Search Console e enviar o sitemap.
@@ -247,7 +247,7 @@ Vieram de fontes públicas (Facebook, Instagram, cadastro do CNPJ e diretórios)
 - [ ] Endereço: o Facebook diz **nº 75**; o cadastro do CNPJ diz **nº 157**.
 - [ ] WhatsApp: o Facebook diz **(87) 99995-2824**; diretórios citam **(87) 99941-7850**.
 - [x] Horário confirmado: seg. a sex., 7h às 19h; sáb., 7h às 13h; domingo fechado.
-- [ ] Nome e CRM do responsável técnico, obrigatório na publicidade médica (rodapé).
+- [x] Responsável técnico no rodapé: Dr. Rômulo Maia, CRM-PE 7968.
 - [ ] Formas de pagamento (Pix, cartão, parcelamento), se a clínica quiser mostrar no site. A clínica **não aceita convênios**.
 - [x] Tratamentos odontológicos e tipos de ultrassom (listas de 11/maio).
 - [x] Ótica Maia: endereço (Rua José Pereira de Carvalho, 192) e Instagram (@oticamaia10).
