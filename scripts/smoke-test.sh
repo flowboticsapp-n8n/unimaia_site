@@ -16,6 +16,10 @@ for _ in $(seq 1 30); do
 done
 
 status() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$@"; }
+# Baixa a página inteira antes de procurar texto. Não usar "curl | grep -q": com pipefail, o grep -q
+# para de ler ao achar o texto, o curl leva SIGPIPE (páginas > 64 KB) e a checagem falha à toa.
+body() { curl -s --max-time 5 "$@"; }
+has() { [[ "$1" == *"$2"* ]]; }
 header() { curl -s -D - -o /dev/null --max-time 5 "${@:2}" | tr -d '\r' | grep -i "^$1:" | head -1 | cut -d' ' -f2-; }
 
 # Health check
@@ -28,15 +32,16 @@ done
 
 # 404 com a página própria do site
 [ "$(status "$BASE/nao-existe")" = "404" ] && ok "/nao-existe 404" || fail "/nao-existe deveria ser 404"
-curl -s --max-time 5 "$BASE/nao-existe" | grep -q "Não encontramos esta página" && ok "404 usa a página do site" || fail "404 sem a página do site"
+has "$(body "$BASE/nao-existe")" "Não encontramos esta página" && ok "404 usa a página do site" || fail "404 sem a página do site"
 [ "$(status "$BASE/convenios")" = "404" ] && ok "/convenios 404" || fail "/convenios deveria ser 404"
 # Página de equipe em rascunho (draft: true) até a clínica enviar os profissionais
 [ "$(status "$BASE/corpo-clinico")" = "404" ] && ok "/corpo-clinico 404 (rascunho)" || fail "/corpo-clinico deveria ser 404"
 
 # SEO: com o Google liberado, robots.txt aponta para o sitemap e ele responde
-if curl -s --max-time 5 "$BASE/robots.txt" | grep -q "^Sitemap:"; then
+HOME_HTML="$(body "$BASE/")"
+if has "$(body "$BASE/robots.txt")" "Sitemap: "; then
   [ "$(status "$BASE/sitemap.xml")" = "200" ] && ok "/sitemap.xml 200" || fail "/sitemap.xml deveria ser 200"
-  curl -s --max-time 5 "$BASE/" | grep -q '<link rel="canonical"' && ok "canonical na página inicial" || fail "página inicial sem canonical"
+  has "$HOME_HTML" '<link rel="canonical"' && ok "canonical na página inicial" || fail "página inicial sem canonical"
 fi
 
 # Arquivos ocultos nunca são servidos
@@ -56,7 +61,8 @@ done
 
 # Cache: HTML revalida sempre; assets com hash ficam 1 ano
 [ "$(header cache-control "$BASE/")" = "no-cache" ] && ok "HTML com no-cache" || fail "HTML sem no-cache"
-css="$(curl -s --max-time 5 "$BASE/" | grep -o '/assets/app\.[a-f0-9]*\.css' | head -1)"
+css=""
+[[ "$HOME_HTML" =~ (/assets/app\.[a-f0-9]+\.css) ]] && css="${BASH_REMATCH[1]}"
 [ -n "$css" ] && ok "CSS encontrado: $css" || fail "CSS não encontrado no HTML"
 [[ "$(header cache-control "$BASE$css")" == *"immutable"* ]] && ok "assets com cache de 1 ano" || fail "assets sem cache immutable"
 [ "$(header content-encoding "$BASE$css" -H 'Accept-Encoding: gzip')" = "gzip" ] && ok "CSS comprimido com gzip" || fail "CSS sem gzip"
