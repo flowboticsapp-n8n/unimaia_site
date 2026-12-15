@@ -1,7 +1,7 @@
 {
   "_comentario": "Dados da clínica usados em todas as páginas. Itens marcados como a confirmar vieram de diretórios públicos e precisam ser validados com a Unimaia.",
-  "_indexable": "false = o Google não indexa nenhuma página (meta robots noindex). Trocar para true só no domínio próprio; ver README > Checklist para ir para produção.",
-  "indexable": false,
+  "_indexable": "true = páginas liberadas para o Google (canonical, sitemap.xml e Sitemap no robots.txt são gerados no build). false bloqueia tudo com meta robots noindex. Com true, o build recusa campos com texto provisório entre colchetes.",
+  "indexable": true,
   "_siteUrl": "Endereço público do site, sem barra no fim. Usado na prévia de compartilhamento (og:image, og:url).",
   "siteUrl": "https://unimaia.com.br",
   "name": "Unimaia",
@@ -17,6 +17,9 @@
   "whatsappDisplay": "(87) 99995-2824",
   "instagram": "unimaia_",
   "googleBusinessUrl": "https://share.google/mkyLWmgQo6hF0XwLK",
+  "_googleMaps": "Perfil da clínica no Google Maps e coordenadas da porta (confirmados pelo usuário em 15/12/2026). Vão para o JSON-LD (hasMap e geo).",
+  "googleMapsUrl": "https://www.google.com/maps/place/Unimaia+Cl%C3%ADnica+M%C3%A9dica+e+Odontol%C3%B3gica/data=!4m2!3m1!1s0x0:0xac1a4a1c4d8602b9",
+  "geo": { "latitude": -8.660447, "longitude": -36.321188 },
   "_otica": "Ótica do grupo Unimaia (seção #otica da página inicial). Ainda sem WhatsApp próprio: o contato é pelo Instagram. Quando houver WhatsApp, trocar o botão em src/pages/index.html.",
   "opticsName": "Ótica Maia",
   "opticsStreet": "Rua José Pereira de Carvalho, 192",
@@ -29,9 +32,9 @@
     { "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:00", "closes": "19:00" },
     { "days": ["Saturday"], "opens": "07:00", "closes": "13:00" }
   ],
-  "_privacidade": "Campos da Política de Privacidade (/privacidade). Os valores entre colchetes ainda precisam ser preenchidos pela clínica.",
-  "privacyContact": "[canal de atendimento ao titular, a definir pela clínica]",
-  "dpoName": "[nome do encarregado, a definir pela clínica]",
-  "privacyUpdatedAt": "13 de novembro de 2026",
+  "_privacidade": "Campos da Política de Privacidade (/privacidade), informados pelo usuário em 15/12/2026. Trocar o canal por um e-mail quando a clínica tiver um, e atualizar privacyUpdatedAt.",
+  "privacyContact": "WhatsApp (87) 99995-2824",
+  "dpoName": "Lucas Maia",
+  "privacyUpdatedAt": "15 de dezembro de 2026",
   "technicalDirector": "Responsável técnico: Dr. Rômulo Maia · CRM-PE 7968"
 }

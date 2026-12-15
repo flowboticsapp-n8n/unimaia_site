@@ -13,6 +13,9 @@ import {
   robotsContent,
   pageUrl,
   clinicJsonLd,
+  canonicalTag,
+  sitemapXml,
+  robotsWithSitemap,
 } from '../scripts/lib.mjs';
 
 const baseConfig = {
@@ -30,6 +33,9 @@ const baseConfig = {
   opticsStreet: 'Rua Y, 2',
   opticsNeighborhood: 'Centro',
   opticsInstagram: 'oticamaia10',
+  opticsName: 'Ótica X',
+  googleMapsUrl: 'https://www.google.com/maps/place/X/data=!4m2!3m1!1s0x0:0xabc',
+  geo: { latitude: -8.66, longitude: -36.32 },
   openingHours: [
     { days: ['Monday', 'Friday'], opens: '07:00', closes: '19:00' },
     { days: ['Saturday'], opens: '07:00', closes: '13:00' },
@@ -147,11 +153,52 @@ test('pageUrl: raiz para a inicial e caminho sem .html para as outras', () => {
   assert.equal(pageUrl(site, 'medicina'), 'https://unimaia.com.br/medicina');
 });
 
-test('clinicJsonLd publica cada faixa de horário e o endereço do site', () => {
+test('clinicJsonLd publica clínica (com horários, mapa e coordenadas) e a ótica ligada a ela', () => {
   const ld = clinicJsonLd({ ...buildSiteData(baseConfig), legalName: 'U', tagline: 't' });
-  assert.equal(ld.url, 'https://unimaia.com.br/');
+  const [clinic, optics] = ld['@graph'];
+  assert.deepEqual(clinic['@type'], ['MedicalClinic', 'Dentist']);
+  assert.equal(clinic.url, 'https://unimaia.com.br/');
+  assert.deepEqual(clinic.geo, { '@type': 'GeoCoordinates', latitude: -8.66, longitude: -36.32 });
+  assert.equal(clinic.hasMap, baseConfig.googleMapsUrl);
   assert.deepEqual(
-    ld.openingHoursSpecification.map((h) => [h.dayOfWeek, h.opens, h.closes]),
+    clinic.openingHoursSpecification.map((h) => [h.dayOfWeek, h.opens, h.closes]),
     [[['Monday', 'Friday'], '07:00', '19:00'], [['Saturday'], '07:00', '13:00']],
   );
+  assert.equal(optics['@type'], 'Optician');
+  assert.equal(optics.address.streetAddress, 'Rua Y, 2');
+  assert.deepEqual(optics.parentOrganization, { '@id': clinic['@id'] });
+});
+
+test('buildSiteData valida coordenadas e o link do Google Maps', () => {
+  for (const geo of [undefined, { latitude: '-8.66', longitude: -36.32 }, { latitude: -98, longitude: -36.32 }]) {
+    assert.throws(() => buildSiteData({ ...baseConfig, geo }), /geo/, JSON.stringify(geo));
+  }
+  for (const googleMapsUrl of [undefined, 'https://share.google/abc', 'javascript:alert(1)']) {
+    assert.throws(() => buildSiteData({ ...baseConfig, googleMapsUrl }), /googleMapsUrl/, String(googleMapsUrl));
+  }
+});
+
+test('com o Google liberado, o build recusa texto provisório entre colchetes', () => {
+  const pending = { ...baseConfig, indexable: true, dpoName: '[nome do encarregado, a definir]' };
+  assert.throws(() => buildSiteData(pending), /dpoName/);
+  assert.doesNotThrow(() => buildSiteData({ ...pending, indexable: false }));
+  assert.doesNotThrow(() => buildSiteData({ ...baseConfig, indexable: true, _comentario: 'pode ter [colchetes]' }));
+});
+
+test('canonical só em página indexável', () => {
+  const on = buildSiteData({ ...baseConfig, indexable: true });
+  const off = buildSiteData(baseConfig);
+  assert.equal(canonicalTag(on, {}, 'https://unimaia.com.br/medicina'), '<link rel="canonical" href="https://unimaia.com.br/medicina">');
+  assert.equal(canonicalTag(on, { noindex: true }, 'https://unimaia.com.br/404'), '');
+  assert.equal(canonicalTag(off, {}, 'https://unimaia.com.br/medicina'), '');
+});
+
+test('sitemapXml lista as URLs (escapadas) e robots.txt ganha a linha Sitemap só com o Google liberado', () => {
+  const xml = sitemapXml(['https://unimaia.com.br/', 'https://unimaia.com.br/a&b']);
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
+  assert.match(xml, /<loc>https:\/\/unimaia\.com\.br\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/unimaia\.com\.br\/a&amp;b<\/loc>/);
+  const on = buildSiteData({ ...baseConfig, indexable: true });
+  assert.equal(robotsWithSitemap('User-agent: *\nAllow: /\n\n', on), 'User-agent: *\nAllow: /\nSitemap: https://unimaia.com.br/sitemap.xml\n');
+  assert.equal(robotsWithSitemap('User-agent: *\n', buildSiteData(baseConfig)), 'User-agent: *\n');
 });

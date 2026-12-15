@@ -213,26 +213,28 @@ python3 scripts/og_image.py
 
 ## Checklist para ir para produção (domínio próprio)
 
-> **Hoje o Google está BLOQUEADO de indexar o site** (`"indexable": false` no `site.config.json`).
-> Assim o site não aparece nas buscas antes de estar no endereço definitivo.
-> Todo build mostra um aviso no log enquanto isso estiver ligado.
-
-Quando o domínio da clínica estiver pronto, faça nesta ordem:
+> **O Google está LIBERADO desde 15/12/2026** (`"indexable": true` no `site.config.json`).
+> Com isso, o build gera o `<link rel="canonical">` de cada página, o `sitemap.xml` e a linha `Sitemap:` do `robots.txt`.
+> A 404 e as páginas em rascunho continuam fora do Google. Com `true`, o build **recusa** campos do config com texto provisório entre colchetes (ex.: `[a definir]`).
+> Para bloquear de novo (ex.: site em reforma), volte para `false`: todas as páginas recebem `noindex` e o sitemap deixa de ser gerado.
 
 - [x] Domínio próprio no ar: https://unimaia.com.br (`siteUrl` no `site.config.json`).
 - [x] Imagem de compartilhamento (og:image) e og:url com o domínio.
-- [ ] **Liberar a indexação:** trocar para `"indexable": true` no `site.config.json`. Antes, preencher os dados da Política de Privacidade (`privacyContact` e `dpoName`).
-- [ ] Adicionar canonical apontando para o domínio e sitemap.xml.
+- [x] Indexação liberada (`"indexable": true`), com canonical, `sitemap.xml` e `Sitemap:` no `robots.txt`.
+- [x] Dados estruturados (JSON-LD) da clínica com mapa (`googleMapsUrl`), coordenadas (`geo`) e horários, e da Ótica Maia.
 - [ ] Apagar o projeto antigo no Cloudflare (Workers & Pages → unimaia-site), para não sobrar uma cópia do site no ar.
-- [ ] Cadastrar o domínio no Google Search Console e enviar o sitemap.
+- [ ] Cadastrar o domínio no Google Search Console (propriedade "Domínio", verificada por registro TXT no DNS) e enviar `https://unimaia.com.br/sitemap.xml`.
+- [ ] Conferir no proxy da VPS se `http://` e `www.` redirecionam (301) para `https://unimaia.com.br`.
+- [ ] Testar a página inicial no [Teste de pesquisa aprimorada](https://search.google.com/test/rich-results) do Google (dados estruturados).
 - [x] Desligar o GitHub Pages do repositório (Settings → Pages).
 - [ ] Confirmar com a clínica os itens abaixo.
 
 ### Dados a confirmar com a clínica
 
 **Política de Privacidade (`/privacidade`):**
-- [ ] Canal para pedidos dos titulares (`privacyContact` no `site.config.json`), de preferência um e-mail.
-- [ ] Nome do Encarregado pelo tratamento de dados (`dpoName`).
+- [x] Canal para pedidos dos titulares (`privacyContact`): WhatsApp (87) 99995-2824, por enquanto.
+- [ ] Trocar o canal por um e-mail quando a clínica tiver um (e atualizar `privacyUpdatedAt`).
+- [x] Encarregado pelo tratamento de dados (`dpoName`): Lucas Maia.
 - [ ] Revisão do texto pelo jurídico ou pela assessoria de LGPD da clínica.
 - [ ] Se ativar alguma ferramenta de métricas (GA4, Meta Pixel, Plausible...), atualizar as seções 2, 3 e 5 da política, a CSP do nginx e a data em `privacyUpdatedAt`.
 
@@ -244,8 +246,11 @@ Quando o domínio da clínica estiver pronto, faça nesta ordem:
 
 Vieram de fontes públicas (Facebook, Instagram, cadastro do CNPJ e diretórios) e **precisam ser validados** antes de publicar:
 
-- [ ] Endereço: o Facebook diz **nº 75**; o cadastro do CNPJ diz **nº 157**.
-- [ ] WhatsApp: o Facebook diz **(87) 99995-2824**; diretórios citam **(87) 99941-7850**.
+- [x] Endereço confirmado: **Rua Major Capitú, 75**, Centro, Lajedo-PE, 55385-000. O mesmo endereço precisa estar no perfil do Google e nos diretórios.
+- [ ] Corrigir o **nº 157** que aparece no diretório Solutudo e no cadastro do CNPJ (com o contador da clínica, se o cadastro estiver errado). Endereço diferente entre site e diretórios atrapalha o ranqueamento no Google Maps.
+- [x] WhatsApp da clínica: (87) 99995-2824.
+- [ ] Perfil da clínica no Google (quem acessa é a clínica): categorias "Clínica médica" e "Dentista", horário com sábado, link para `https://unimaia.com.br`, fotos e lista de serviços.
+- [ ] Ótica Maia: perfil próprio no Google, horário de funcionamento e coordenadas (para completar o JSON-LD da ótica).
 - [x] Horário confirmado: seg. a sex., 7h às 19h; sáb., 7h às 13h; domingo fechado.
 - [x] Responsável técnico no rodapé: Dr. Rômulo Maia, CRM-PE 7968.
 - [ ] Formas de pagamento (Pix, cartão, parcelamento), se a clínica quiser mostrar no site. A clínica **não aceita convênios**.

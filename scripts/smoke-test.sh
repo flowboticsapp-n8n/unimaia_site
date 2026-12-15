@@ -33,6 +33,12 @@ curl -s --max-time 5 "$BASE/nao-existe" | grep -q "Não encontramos esta página
 # Página de equipe em rascunho (draft: true) até a clínica enviar os profissionais
 [ "$(status "$BASE/corpo-clinico")" = "404" ] && ok "/corpo-clinico 404 (rascunho)" || fail "/corpo-clinico deveria ser 404"
 
+# SEO: com o Google liberado, robots.txt aponta para o sitemap e ele responde
+if curl -s --max-time 5 "$BASE/robots.txt" | grep -q "^Sitemap:"; then
+  [ "$(status "$BASE/sitemap.xml")" = "200" ] && ok "/sitemap.xml 200" || fail "/sitemap.xml deveria ser 200"
+  curl -s --max-time 5 "$BASE/" | grep -q '<link rel="canonical"' && ok "canonical na página inicial" || fail "página inicial sem canonical"
+fi
+
 # Arquivos ocultos nunca são servidos
 [ "$(status "$BASE/.git/config")" = "404" ] && ok "/.git/config bloqueado" || fail "/.git/config deveria ser 404"
 
