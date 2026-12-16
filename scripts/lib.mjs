@@ -49,6 +49,30 @@ function validateOpeningHours(list) {
   }
 }
 
+/** Coordenadas do Google Maps (vão para o JSON-LD: o Google usa para posicionar a clínica no mapa). */
+function validateGeo(geo) {
+  const ok =
+    geo &&
+    typeof geo.latitude === 'number' &&
+    typeof geo.longitude === 'number' &&
+    Math.abs(geo.latitude) <= 90 &&
+    Math.abs(geo.longitude) <= 180;
+  if (!ok) throw new Error('site.config.json: "geo" deve ter latitude e longitude em número (ex.: { "latitude": -8.66, "longitude": -36.32 })');
+}
+
+/**
+ * Com o Google liberado, nenhum dado da clínica pode ir para o ar com texto provisório
+ * entre colchetes (ex.: "[nome do encarregado, a definir]"). Campos que começam com "_" são comentários.
+ */
+function assertNoPlaceholders(config) {
+  const pending = Object.entries(config)
+    .filter(([key, value]) => !key.startsWith('_') && typeof value === 'string' && /\[[^\]]+\]/.test(value))
+    .map(([key]) => key);
+  if (pending.length) {
+    throw new Error(`site.config.json: com "indexable": true, estes campos ainda têm texto provisório entre colchetes: ${pending.join(', ')}`);
+  }
+}
+
 /** Valida e completa os dados da clínica (site.config.json). */
 export function buildSiteData(config) {
   if (!/^\d{12,13}$/.test(config.whatsapp || '')) {
@@ -71,6 +95,11 @@ export function buildSiteData(config) {
     throw new Error('site.config.json: "opticsInstagram" deve ser só o @ da ótica, sem a arroba');
   }
   validateOpeningHours(config.openingHours);
+  validateGeo(config.geo);
+  if (!/^https:\/\/www\.google\.com\/maps\/[^\s"<>]+$/.test(config.googleMapsUrl || '')) {
+    throw new Error('site.config.json: "googleMapsUrl" deve ser o link https://www.google.com/maps/... do perfil da clínica');
+  }
+  if (config.indexable) assertNoPlaceholders(config);
   const fullAddress = `${config.street} - ${config.neighborhood}, ${config.city} - ${config.state}, ${config.cep}`;
   const mapsQuery = encodeURIComponent(fullAddress);
   const opticsQuery = encodeURIComponent(`${config.opticsStreet} - ${config.opticsNeighborhood}, ${config.city} - ${config.state}`);
@@ -98,6 +127,31 @@ export function pageUrl(site, name) {
  */
 export function robotsContent(site, meta = {}) {
   return site.indexable && !meta.noindex ? 'index, follow' : 'noindex, nofollow';
+}
+
+/** A página entra no Google? (mesma regra da meta robots). */
+export function isIndexable(site, meta = {}) {
+  return robotsContent(site, meta).startsWith('index');
+}
+
+/**
+ * <link rel="canonical">: diz ao Google qual é o endereço oficial da página
+ * (/medicina, e não /medicina.html, /medicina?v=2 ou www.). Só em páginas indexáveis.
+ */
+export function canonicalTag(site, meta, url) {
+  return isIndexable(site, meta) ? `<link rel="canonical" href="${escapeHtml(url)}">` : '';
+}
+
+/** sitemap.xml com os endereços das páginas indexáveis (sem lastmod: data imprecisa atrapalha mais do que ajuda). */
+export function sitemapXml(urls) {
+  const items = urls.map((url) => `  <url><loc>${escapeHtml(url)}</loc></url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>\n`;
+}
+
+/** Acrescenta a linha "Sitemap:" ao robots.txt quando o site está liberado para o Google. */
+export function robotsWithSitemap(text, site) {
+  if (!site.indexable) return text;
+  return `${text.replace(/\s*$/, '')}\nSitemap: ${site.siteUrl}/sitemap.xml\n`;
 }
 
 /** Troca <!-- include:nome --> pelo conteúdo do partial (aceita partial dentro de partial). */
@@ -167,29 +221,56 @@ export function jsonForScript(value) {
 
 /** Dados estruturados para o Google (aparece em buscas locais e no Maps). */
 export function clinicJsonLd(site) {
+  const clinicId = `${site.siteUrl}/#clinica`;
   return {
     '@context': 'https://schema.org',
-    '@type': 'MedicalClinic',
-    name: site.legalName,
-    alternateName: site.name,
-    description: site.tagline,
-    url: `${site.siteUrl}/`,
-    telephone: `+${site.whatsapp}`,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: site.street,
-      addressLocality: site.city,
-      addressRegion: site.state,
-      postalCode: site.cep,
-      addressCountry: 'BR',
-    },
-    openingHoursSpecification: site.openingHours.map((h) => ({
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: h.days,
-      opens: h.opens,
-      closes: h.closes,
-    })),
-    sameAs: [site.instagramUrl],
+    '@graph': [
+      {
+        // Clínica médica e consultório odontológico no mesmo endereço.
+        '@type': ['MedicalClinic', 'Dentist'],
+        '@id': clinicId,
+        name: site.legalName,
+        alternateName: site.name,
+        description: site.tagline,
+        url: `${site.siteUrl}/`,
+        telephone: `+${site.whatsapp}`,
+        logo: `${site.siteUrl}/assets/brand/logo-vertical-v1-640.png`,
+        image: `${site.siteUrl}/assets/img/og-unimaia-v1.jpg`,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: site.street,
+          addressLocality: site.city,
+          addressRegion: site.state,
+          postalCode: site.cep,
+          addressCountry: 'BR',
+        },
+        geo: { '@type': 'GeoCoordinates', latitude: site.geo.latitude, longitude: site.geo.longitude },
+        hasMap: site.googleMapsUrl,
+        openingHoursSpecification: site.openingHours.map((h) => ({
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: h.days,
+          opens: h.opens,
+          closes: h.closes,
+        })),
+        sameAs: [site.instagramUrl],
+      },
+      {
+        // Ótica do grupo, em outro endereço. Sem horário e coordenadas até a clínica confirmar.
+        '@type': 'Optician',
+        '@id': `${site.siteUrl}/#otica`,
+        name: site.opticsName,
+        url: `${site.siteUrl}/#otica`,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: site.opticsStreet,
+          addressLocality: site.city,
+          addressRegion: site.state,
+          addressCountry: 'BR',
+        },
+        sameAs: [site.opticsInstagramUrl],
+        parentOrganization: { '@id': clinicId },
+      },
+    ],
   };
 }
 

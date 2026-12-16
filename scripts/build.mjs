@@ -20,6 +20,10 @@ import {
   clinicJsonLd,
   robotsContent,
   pageUrl,
+  isIndexable,
+  canonicalTag,
+  sitemapXml,
+  robotsWithSitemap,
 } from './lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,6 +86,7 @@ async function main() {
   if (!layout) throw new Error('src/partials/layout.html não encontrado');
 
   const drafts = [];
+  const sitemapUrls = [];
   for (const [name, source] of Object.entries(pages)) {
     const { meta, body } = parsePage(source, `${name}.html`);
     const head = meta.jsonld
@@ -94,10 +99,17 @@ async function main() {
       html,
       {
         site,
-        page: { title: meta.title, description: meta.description, head, robots: robotsContent(site, meta), url: pageUrl(site, name) },
+        page: {
+          title: meta.title,
+          description: meta.description,
+          head,
+          robots: robotsContent(site, meta),
+          url: pageUrl(site, name),
+          canonical: canonicalTag(site, meta, pageUrl(site, name)),
+        },
         asset: { css: cssPath, js: jsPath },
       },
-      new Set(['page.head']),
+      new Set(['page.head', 'page.canonical']),
     );
     html = inlineIcons(html, icons);
     html = markActiveNav(html, meta.nav);
@@ -107,7 +119,16 @@ async function main() {
       continue;
     }
     await writeFile(path.join(dist, `${name}.html`), html);
+    if (isIndexable(site, meta)) sitemapUrls.push(pageUrl(site, name));
   }
+
+  // sitemap.xml e linha "Sitemap:" no robots.txt só com o Google liberado.
+  if (site.indexable) {
+    sitemapUrls.sort((a, b) => a.length - b.length || a.localeCompare(b)); // a inicial primeiro
+    await writeFile(path.join(dist, 'sitemap.xml'), sitemapXml(sitemapUrls));
+  }
+  const robotsFile = path.join(dist, 'robots.txt');
+  await writeFile(robotsFile, robotsWithSitemap(await readFile(robotsFile, 'utf8'), site));
 
   const published = Object.keys(pages).length - drafts.length;
   console.log(`Build ok em ${Date.now() - started} ms: ${published} páginas, ${cssPath}, ${jsPath}`);
