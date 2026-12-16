@@ -224,7 +224,8 @@ python3 scripts/og_image.py
 - [x] Dados estruturados (JSON-LD) da clínica com mapa (`googleMapsUrl`), coordenadas (`geo`) e horários, e da Ótica Maia.
 - [ ] Apagar o projeto antigo no Cloudflare (Workers & Pages → unimaia-site), para não sobrar uma cópia do site no ar.
 - [ ] Cadastrar o domínio no Google Search Console (propriedade "Domínio", verificada por registro TXT no DNS) e enviar `https://unimaia.com.br/sitemap.xml`.
-- [ ] Conferir no proxy da VPS se `http://` e `www.` redirecionam (301) para `https://unimaia.com.br`.
+- [x] `http://` → `https://`: o proxy da VPS responde 308 (permanente, equivale ao 301).
+- [x] `www.` → sem www: 301 feito no nginx do site (`deploy/nginx/default.conf`), com o mesmo caminho.
 - [ ] Testar a página inicial no [Teste de pesquisa aprimorada](https://search.google.com/test/rich-results) do Google (dados estruturados).
 - [x] Desligar o GitHub Pages do repositório (Settings → Pages).
 - [ ] Confirmar com a clínica os itens abaixo.

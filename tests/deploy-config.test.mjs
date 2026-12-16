@@ -60,7 +60,9 @@ test('nginx: URLs sem .html, 404 própria, health check, cache e porta sem root'
   assert.match(nginxConf, /location \/assets\/[\s\S]*?max-age=31536000, immutable/);
   assert.match(nginxConf, /server_tokens off;/);
   assert.match(nginxConf, /return 405;/);
-  assert.ok(!/\$request_uri/.test(nginxConf), 'log não deve registrar query string (pode ter dado pessoal)');
+  // Só o formato do log importa aqui: o redirecionamento do www usa $request_uri de propósito.
+  const logFormat = nginxConf.match(/log_format[\s\S]*?;/)[0];
+  assert.ok(!/\$(request_uri|args|query_string|request\b)/.test(logFormat), 'log não deve registrar query string (pode ter dado pessoal)');
 });
 
 test('Dockerfile: build em etapas, imagem final sem root e caminhos iguais aos do nginx', () => {
@@ -82,4 +84,10 @@ test('.dockerignore deixa de fora segredos, dependências e originais pesados', 
   for (const entry of ['.env', 'node_modules', '.git', 'media', 'brand']) {
     assert.ok(dockerignore.split('\n').includes(entry), `.dockerignore sem: ${entry}`);
   }
+});
+
+test('nginx: www redireciona (301) para o domínio sem www, mantendo o caminho', () => {
+  assert.match(nginxConf, /if \(\$host ~\* \^www\\\.\(\.\+\)\$\) \{\s*return 301 https:\/\/\$1\$request_uri;\s*\}/);
+  // $uri vem decodificado: num Location, abriria espaço para injeção de cabeçalho (%0d%0a).
+  assert.ok(!/return 30[1278][^;]*\$uri/.test(nginxConf), 'redirecionamento não deve usar $uri');
 });

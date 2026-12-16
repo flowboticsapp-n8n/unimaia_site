@@ -44,6 +44,10 @@ if has "$(body "$BASE/robots.txt")" "Sitemap: "; then
   has "$HOME_HTML" '<link rel="canonical"' && ok "canonical na página inicial" || fail "página inicial sem canonical"
 fi
 
+# www redireciona para o domínio sem www (301), mantendo caminho e query string
+www="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 5 -H 'Host: www.exemplo.com.br' "$BASE/medicina?a=1")"
+[ "$www" = "301 https://exemplo.com.br/medicina?a=1" ] && ok "www redireciona (301)" || fail "www deveria redirecionar com 301 (veio: $www)"
+
 # Arquivos ocultos nunca são servidos
 [ "$(status "$BASE/.git/config")" = "404" ] && ok "/.git/config bloqueado" || fail "/.git/config deveria ser 404"
 
